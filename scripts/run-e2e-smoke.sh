@@ -789,6 +789,12 @@ else
 	check_download_archive "$SEEDED_DOWNLOAD_PATH" 1000
 	check_page "$SEEDED_READ_PATH" 1000 "<!DOCTYPE html"
 	if admin_login; then
+		admin_user_hex="$(printf '%s' "$ADMIN_USER" | od -An -v -tx1 | tr -d '[:space:]')"
+		if [ "$(db_query "SELECT LEFT(password, 10) = 0x246172676f6e32696424 FROM fs_users WHERE username = UNHEX('$admin_user_hex')")" != '1' ]; then
+			echo '[e2e] FAIL login: the legacy password hash was not upgraded to Argon2id.' >&2
+			exit 1
+		fi
+		echo '[e2e] Login upgraded the legacy password hash to Argon2id.'
 		check_authed_page "/admin/series/add_new/" 1000 "<!DOCTYPE html"
 		check_authed_page "/admin/series/series/${SEEDED_SERIES_STUB}/" 1000 "Seed Chapter Two"
 

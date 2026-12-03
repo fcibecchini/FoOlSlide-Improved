@@ -2,7 +2,7 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-require_once(APPPATH . 'libraries/phpass-0.1/PasswordHash.php');
+require_once(APPPATH . 'libraries/Tank_auth_password.php');
 
 class Migration_Install extends CI_Migration
 {
@@ -297,10 +297,9 @@ class Migration_Install extends CI_Migration
 		$admin_user = $this->db->where('username', 'admin')->get($this->db->dbprefix('users'))->row();
 		if ( ! $admin_user)
 		{
-			$hasher = new PasswordHash(8, FALSE);
 			$this->db->insert($this->db->dbprefix('users'), array(
 				'username' => 'admin',
-				'password' => $hasher->HashPassword('admin'),
+				'password' => Tank_auth_password::hash('admin'),
 				'email' => 'admin@example.com',
 				'activated' => 1,
 				'created' => date('Y-m-d H:i:s'),

@@ -19,6 +19,8 @@ Note that this project improved the frontend as well, providing a mobile-friendl
   - `db` (MySQL)
 
 ## Standard Installation (Server)
+The PHP runtime must support Argon2id (`defined('PASSWORD_ARGON2ID')`). New passwords use Argon2id, and existing hashes are upgraded after login when the old hash can verify the full password. Accounts can also migrate their hash by changing or resetting their password.
+
 1. Copy project files into your web-accessible directory.
 2. Ensure writable directories exist and are writable by the web user:
    - `content/cache`
@@ -52,8 +54,29 @@ docker compose logs -f web
 ```
 
 Notes:
-- Named volumes are used for persistent data (`db_data`, `content_*`), so data survives normal `docker compose down`.
+- Named volumes are used for persistent data (`db_data_mysql84`, `content_*`), so data survives normal `docker compose down`.
 - Containers can be rebuilt without losing DB/comics data unless volumes are explicitly removed.
+- The database is reachable on the Compose network. For local queries, use `docker compose exec db`.
+
+### Upgrade an existing MySQL 5.6 Compose database
+
+Stop the web service to pause writes and export the application database while the old `db` container is still running. Store the dump in a private directory because it contains user data.
+
+```bash
+docker compose stop web
+umask 077
+docker compose exec -T db sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysqldump -uroot --single-transaction --no-tablespaces --set-gtid-purged=OFF --databases "$MYSQL_DATABASE"' > /path/to/private/foolslide-mysql56.sql
+```
+
+Check that the export succeeded and the file is nonempty. Use the updated Compose file to start MySQL 8.4 with a fresh volume, then restore the application database once the server is ready.
+
+```bash
+docker compose up -d --no-deps db
+docker compose exec -T db sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot' < /path/to/private/foolslide-mysql56.sql
+docker compose up -d --build web
+```
+
+Verify the reader and admin login and keep the original `db_data` volume and dump until you have validated the migration.
 
 ## Testing
 - Unit tests are under `tests/controllers/` (`*Test.php`).
