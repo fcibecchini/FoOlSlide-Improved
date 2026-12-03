@@ -44,10 +44,11 @@ done
 # Trigger bootstrap/migrations before seeding.
 curl -fsS "$BASE_URL/" >/dev/null
 
+# Use a portable legacy hash to exercise login-time migration in the smoke suite.
 admin_hash="$(
 	docker compose exec -T web php -r '
 require "/var/www/html/application/libraries/phpass-0.1/PasswordHash.php";
-$hasher = new PasswordHash(8, FALSE);
+$hasher = new PasswordHash(8, TRUE);
 echo $hasher->HashPassword("admin"), PHP_EOL;
 ' | tr -d '\r\n'
 )"

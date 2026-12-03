@@ -233,7 +233,7 @@ class Users extends CI_Model
 		$this->db->select('1', FALSE);
 		$this->db->where('id', $user_id);
 		$this->db->where('new_password_key', $new_pass_key);
-		$this->db->where('UNIX_TIMESTAMP(new_password_requested) >', time() - $expire_period);
+		$this->db->where('UNIX_TIMESTAMP(new_password_requested) >=', time() - $expire_period);
 
 		$query = $this->db->get($this->table_name);
 		return $query->num_rows() == 1;
@@ -275,6 +275,16 @@ class Users extends CI_Model
 
 		$this->db->update($this->table_name);
 		return $this->db->affected_rows() > 0;
+	}
+
+	/**
+	 * Upgrade a verified hash without overwriting a concurrent password change.
+	 */
+	function rehash_password($user_id, $old_hash, $new_hash)
+	{
+		$this->db->where('id', $user_id);
+		$this->db->where('password', $old_hash);
+		$this->db->update($this->table_name, array('password' => $new_hash));
 	}
 
 	/**

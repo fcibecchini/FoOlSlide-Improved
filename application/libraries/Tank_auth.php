@@ -3,7 +3,7 @@
 if (!defined('BASEPATH'))
 	exit('No direct script access allowed');
 
-require_once('phpass-0.1/PasswordHash.php');
+require_once __DIR__ . '/Tank_auth_password.php';
 
 define('STATUS_ACTIVATED', '1');
 define('STATUS_NOT_ACTIVATED', '0');
@@ -80,10 +80,7 @@ class Tank_auth
 			if (!is_null($user = $this->ci->users->$get_user_func($login)))
 			{ // login ok
 				// Does password match hash in database?
-				$hasher = new PasswordHash(
-								$this->ci->config->item('phpass_hash_strength', 'tank_auth'),
-								$this->ci->config->item('phpass_hash_portable', 'tank_auth'));
-				if ($hasher->CheckPassword($password, $user->password))
+				if (Tank_auth_password::verify($password, $user->password))
 				{  // password ok
 					if ($user->banned == 1)
 					{   // fail - banned
@@ -103,6 +100,11 @@ class Tank_auth
 						}
 						else
 						{   // success
+							if (Tank_auth_password::needs_rehash($password, $user->password))
+							{
+								$this->ci->users->rehash_password($user->id, $user->password, Tank_auth_password::hash($password));
+							}
+
 							if ($remember)
 							{
 								$this->create_autologin($user->id);
@@ -491,11 +493,7 @@ class Tank_auth
 		}
 		else
 		{
-			// Hash password using phpass
-			$hasher = new PasswordHash(
-							$this->ci->config->item('phpass_hash_strength', 'tank_auth'),
-							$this->ci->config->item('phpass_hash_portable', 'tank_auth'));
-			$hashed_password = $hasher->HashPassword($password);
+			$hashed_password = Tank_auth_password::hash($password);
 
 			$data = array(
 				'username' => $username,
@@ -670,18 +668,16 @@ class Tank_auth
 	{
 		if ((strlen($user_id) > 0) AND (strlen($new_pass_key) > 0) AND (strlen($new_password) > 0))
 		{
+			$expire_period = $this->ci->config->item('forgot_password_expire', 'tank_auth');
 
-			if (!is_null($user = $this->ci->users->get_user_by_id($user_id, TRUE)))
+			if (!is_null($user = $this->ci->users->get_user_by_id($user_id, TRUE))
+				&& $this->ci->users->can_reset_password($user_id, $new_pass_key, $expire_period))
 			{
 
-				// Hash password using phpass
-				$hasher = new PasswordHash(
-								$this->ci->config->item('phpass_hash_strength', 'tank_auth'),
-								$this->ci->config->item('phpass_hash_portable', 'tank_auth'));
-				$hashed_password = $hasher->HashPassword($new_password);
+			$hashed_password = Tank_auth_password::hash($new_password);
 
 				if ($this->ci->users->reset_password(
-								$user_id, $hashed_password, $new_pass_key, $this->ci->config->item('forgot_password_expire', 'tank_auth')))
+								$user_id, $hashed_password, $new_pass_key, $expire_period))
 				{ // success
 					// Clear all user's autologins
 					$this->ci->load->model('tank_auth/user_autologin');
@@ -715,16 +711,10 @@ class Tank_auth
 		{
 
 			// Check if old password correct
-			$hasher = new PasswordHash(
-							$this->ci->config->item('phpass_hash_strength', 'tank_auth'),
-							$this->ci->config->item('phpass_hash_portable', 'tank_auth'));
-			if ($hasher->CheckPassword($old_pass, $user->password))
+			if (Tank_auth_password::verify($old_pass, $user->password))
 			{   // success
-				// Hash new password using phpass
-				$hashed_password = $hasher->HashPassword($new_pass);
-
 				// Replace old password with new one
-				$this->ci->users->change_password($user_id, $hashed_password);
+				$this->ci->users->change_password($user_id, Tank_auth_password::hash($new_pass));
 				return TRUE;
 			}
 			else
@@ -753,10 +743,7 @@ class Tank_auth
 		{
 
 			// Check if password correct
-			$hasher = new PasswordHash(
-							$this->ci->config->item('phpass_hash_strength', 'tank_auth'),
-							$this->ci->config->item('phpass_hash_portable', 'tank_auth'));
-			if ($hasher->CheckPassword($password, $user->password))
+			if (Tank_auth_password::verify($password, $user->password))
 			{   // success
 				$data = array(
 					'user_id' => $user_id,
@@ -825,10 +812,7 @@ class Tank_auth
 		{
 
 			// Check if password correct
-			$hasher = new PasswordHash(
-							$this->ci->config->item('phpass_hash_strength', 'tank_auth'),
-							$this->ci->config->item('phpass_hash_portable', 'tank_auth'));
-			if ($hasher->CheckPassword($password, $user->password))
+			if (Tank_auth_password::verify($password, $user->password))
 			{   // success
 				$this->ci->users->delete_user($user_id);
 				$this->logout();

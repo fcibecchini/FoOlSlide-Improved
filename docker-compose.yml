@@ -16,7 +16,11 @@ services:
       - content_tags:/var/www/html/content/tags
       - content_cache:/var/www/html/content/cache
   db:
-    image: mysql:5.6
+    image: mysql:8.4
+    # Keep MySQL 5.6 behavior for legacy queries and implicit TIMESTAMP values.
+    command:
+      - --sql-mode=NO_ENGINE_SUBSTITUTION
+      - --explicit-defaults-for-timestamp=OFF
     container_name: foolslide_db
     restart: always
     environment:
@@ -25,12 +29,10 @@ services:
       MYSQL_USER: foolslide_user
       MYSQL_PASSWORD: foobar
     volumes:
-      - db_data:/var/lib/mysql
-    ports:
-      - "33061:3306"
+      - db_data_mysql84:/var/lib/mysql
 
 volumes:
-  db_data:
+  db_data_mysql84:
   content_comics:
   content_tags:
   content_cache:
