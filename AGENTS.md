@@ -38,7 +38,8 @@
 - Link relevant issues or describe the motivation when there is no issue.
 
 ## Development Workflow
-- If the requested work is a fix or new feature and the current branch is a clean `main`, first create a feature branch before modifying files; do not wait for the user to ask.
+- Start each new issue or stack of related features in its own Git worktree. From the main checkout, fetch `origin` and run `git worktree add -b <branch-name> ./.worktrees/<branch-name> origin/main` before editing. For a stacked PR, use its parent branch as the base.
+- After all PRs for the worktree are merged and their associated Beads issues are closed, return to the main checkout and run `git worktree remove ./.worktrees/<branch-name>`. Resolve any uncommitted changes before removing the worktree.
 - For fixes and new features, use red/green TDD: add or update a failing automated test first, make the change, then rerun the tests to confirm they pass.
 - For fixes and new features, always run manual browser verification with [agent-browser](https://github.com/vercel-labs/agent-browser) before finalizing.
 - If a bug is discovered and fixed through browser automation/manual browser testing, add permanent automated coverage for that path as part of the same change.

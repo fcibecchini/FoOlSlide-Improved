@@ -17,6 +17,7 @@ application/views/admin/chat
 vendor/
 .phpunit.result.cache
 /config.php
+/.worktrees/
 
 # Beads / Dolt files (added by bd init)
 .dolt/
